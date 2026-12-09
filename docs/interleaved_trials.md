@@ -66,7 +66,26 @@ python3 -m unittest discover -s tools/level_generation/tests -p test_interleaved
 
 [Short test: six practices plus 12 trials](http://localhost:8000/?participantId=TEST_RANDOM_LAYOUT&experiment=interleaved_experiment_12_blocks&params_name=emu_research_params&v=20261117h)
 
-Use `interleaved_experiment_600_blocks` in the URL for the full experiment.
+### Full EMU schedules
+
+Set A is the original `interleaved_experiment_600_blocks` schedule. Sets B and C
+use the same packet quotas and seeds `20261117` and `20261118`, respectively.
+An exact test layout, defined by the hole positions on each platform, appears in
+only one set. Practice mazes follow the existing practice procedure.
+
+Run these commands from the repository root to regenerate B and C and print the
+three localhost links for a participant code. The generation command reads Set A
+without rewriting it.
+
+```sh
+python3 tools/level_generation/generating_levels_interleaved.py --emu-sets
+python3 tools/emu_trial_links.py YGF
+```
+
+The saved `experiment_path` identifies the set when a participant runs more than
+one. See the [configuration catalog](../app/configs/README.md) for all schedules
+and presets.
+
 Counts must be positive multiples of 12. Historical configurations and logs
 retain their original designs. Analyze movement onset separately from total
 time, account for route lengths and spawn offsets, and handle retries explicitly.

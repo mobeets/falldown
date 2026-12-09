@@ -13,6 +13,11 @@ from pathlib import Path
 import random
 
 ROOT = Path(__file__).resolve().parents[2]
+EMU_SET_NAMES = {
+    'A': 'interleaved_experiment_600_blocks',
+    'B': 'interleaved_experiment_600_blocks_b',
+    'C': 'interleaved_experiment_600_blocks_c',
+}
 
 
 def reachable_holes(holes, parent):
@@ -166,13 +171,23 @@ PACKET = [('1-1-1', 'forced')] * 4 + [('1-2-1', c) for c in ('agree', 'conflict'
     ('1-2-2-1', c) for c in ('agree_agree', 'agree_conflict', 'conflict_agree', 'conflict_conflict')]
 
 
-def generate(n, seed=20261116, segments=12):
+def layout_key(levels):
+    return tuple(tuple(sorted(holes)) for holes in levels)
+
+
+def generate(n, seed=20261116, segments=12, *, exclude_layouts=frozenset()):
     if n <= 0 or n % len(PACKET):
         raise ValueError('Trial count must be a positive multiple of 12 for exact balance.')
     rng = random.Random(seed)
     pools = candidate_pools(segments, seed)
     for key in pools:
-        pools[key] = [lv for lv in pools[key] if not any(set(a) & set(b) for a, b in zip(lv, lv[1:])) and any(v not in sum(lv, []) for v in range(lv[0][0])) and any(v not in sum(lv, []) for v in range(lv[0][0]+1, segments))]
+        pools[key] = [
+            lv for lv in pools[key]
+            if layout_key(lv) not in exclude_layouts
+            and not any(set(a) & set(b) for a, b in zip(lv, lv[1:]))
+            and any(v not in sum(lv, []) for v in range(lv[0][0]))
+            and any(v not in sum(lv, []) for v in range(lv[0][0] + 1, segments))
+        ]
     random_trials = pools.pop(('1-2-2-1', 'random'))
     for count in (3, 4):
         pools[('1-2-2-1', str(count))] = [lv for lv in random_trials if len(legal_paths(lv)) == count]
@@ -235,15 +250,43 @@ def experiment_blocks(blocks):
     return practice + test
 
 
+def generate_emu_sets(config_dir):
+    """Regenerate Sets B and C using the existing Set A as the reference."""
+    set_a = json.loads((config_dir / f"{EMU_SET_NAMES['A']}.json").read_text())
+    excluded = {layout_key(block['levels']) for block in set_a if block.get('phase') == 'test'}
+    if len(excluded) != 600 or sum(block.get('phase') == 'test' for block in set_a) != 600:
+        raise ValueError('Set A must contain exactly 600 unique test layouts.')
+    schedules = {}
+    for label, seed in [('B', 20261117), ('C', 20261118)]:
+        blocks = generate(600, seed, exclude_layouts=excluded)
+        excluded.update(layout_key(block['levels']) for block in blocks)
+        schedules[config_dir / f'{EMU_SET_NAMES[label]}.json'] = experiment_blocks(blocks)
+    for path, schedule in schedules.items():
+        path.write_text(json.dumps(schedule, indent=2) + '\n')
+    return schedules
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--n', type=int, default=600)
-    parser.add_argument('--seed', type=int, default=20261116)
-    parser.add_argument('--segments', type=int, default=12)
+    parser.add_argument('--n', type=int)
+    parser.add_argument('--seed', type=int)
+    parser.add_argument('--segments', type=int)
     parser.add_argument('--output', type=Path)
+    parser.add_argument('--emu-sets', action='store_true',
+                        help='Regenerate the two companion 600-block EMU sets.')
     args = parser.parse_args()
-    blocks = generate(args.n, args.seed, args.segments)
-    output = args.output or ROOT / f'app/configs/interleaved_experiment_{args.n}_blocks.json'
+    if args.emu_sets:
+        if any(value is not None for value in (args.n, args.seed, args.segments, args.output)):
+            parser.error('--emu-sets uses fixed counts, seeds, segment counts, and output paths')
+        for path in generate_emu_sets(ROOT / 'app/configs'):
+            print(f'Wrote {path}')
+        return
+
+    n = 600 if args.n is None else args.n
+    seed = 20261116 if args.seed is None else args.seed
+    segments = 12 if args.segments is None else args.segments
+    blocks = generate(n, seed, segments)
+    output = args.output or ROOT / f'app/configs/interleaved_experiment_{n}_blocks.json'
     output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(experiment_blocks(blocks), indent=2) + '\n')
     print(f'Wrote {output}: {dict(Counter((b["design"]["structure"], b["design"]["condition"]) for b in blocks))}')

@@ -5,7 +5,7 @@ thumbnail contact sheet (status + graphify tags).
 
 ## Overview & task
 - `RT.png` — Reaction-time distributions
-- `fig_full_results_master.png` — Full results synthesis: the Falldown cloud study and the EMU intracranial data — _summary_
+- `fig_full_results_master.png` —  — _summary_
 
 ## Planning behaviour (online)
 - `fig_claim_audit.png` — Claim-by-claim status board — _solid / qualified_
@@ -26,28 +26,28 @@ thumbnail contact sheet (status + graphify tags).
 - `fig_planning_reanalysis_sequential.png` — Within-block lag-1 / alternation re-analysis — _solid / qualified_
 - `fig_shared_geometry_validation.png` — Shared-geometry variant validation
 - `fig_threat_bins5.png` — 5-bin ball-height (threat) planning profile — _confounded (threat~height)_
-- `fig_timing_carryover.png` — Findings — _kinematic (RT=transport)_
-- `fig_timing_diagnostics.png` — Outputs — _kinematic (RT=transport)_
-- `fig_timing_example_trajectories.png` — Method — _kinematic (RT=transport)_
-- `fig_timing_phases_both.png` — Outputs — _kinematic (RT=transport)_
-- `fig_timing_phases_emu.png` — Outputs — _kinematic (RT=transport)_
-- `fig_timing_phases_online.png` — Outputs — _kinematic (RT=transport)_
+- `fig_timing_carryover.png` —  — _kinematic (RT=transport)_
+- `fig_timing_diagnostics.png` —  — _kinematic (RT=transport)_
+- `fig_timing_example_trajectories.png` —  — _kinematic (RT=transport)_
+- `fig_timing_phases_both.png` —  — _kinematic (RT=transport)_
+- `fig_timing_phases_emu.png` —  — _kinematic (RT=transport)_
+- `fig_timing_phases_online.png` —  — _kinematic (RT=transport)_
 
 ## Cross-dataset (cloud x EMU)
-- `fig_xd_block_neural.png` — does the neural code track the block environment?
+- `fig_xd_block_neural.png` — 
 - `fig_xd_coef_profile_alltrials.png` — 
 - `fig_xd_coef_profile_conflict.png` — 
 - `fig_xd_coef_profile_drift_alltrials.png` — 
 - `fig_xd_coef_profile_drift_conflict.png` — 
-- `fig_xd_environment.png` — does planning track the block environment?
-- `fig_xd_environment_weight.png` — environment in coefficient space
+- `fig_xd_environment.png` — 
+- `fig_xd_environment_weight.png` — 
 - `fig_xd_individual_alltrials.png` —  — _robust (comparability)_
 - `fig_xd_individual_conflict.png` —  — _robust (comparability)_
 - `fig_xd_individual_weight_alltrials.png` —  — _robust (comparability)_
 - `fig_xd_individual_weight_conflict.png` —  — _robust (comparability)_
-- `fig_xd_mixture.png` — model-based summaries
-- `fig_xd_model_neural.png` — does the neural code match the model variable?
-- `fig_xd_neural_choice.png` — does neural activity add choice information?
+- `fig_xd_mixture.png` — 
+- `fig_xd_model_neural.png` — 
+- `fig_xd_neural_choice.png` — 
 - `fig_xd_neural_choice_bally.png` — 
 - `fig_xd_neural_controlled.png` — 
 - `fig_xd_neural_cross_bally.png` — 
@@ -55,28 +55,88 @@ thumbnail contact sheet (status + graphify tags).
 - `fig_xd_neural_planning_bally.png` — 
 - `fig_xd_neural_region_bally.png` — 
 - `fig_xd_neural_rsa.png` — 
-- `fig_xd_neural_rt.png` — does the conflict representation track time?
+- `fig_xd_neural_rt.png` — 
 - `fig_xd_neural_threat_bally.png` — 
 - `fig_xd_neural_unit_threat.png` — 
 - `fig_xd_neural_value_bally.png` — 
-- `fig_xd_predecision.png` — is there a pre-decision signal?
-- `fig_xd_prevalence.png` — is EMU behaviour inside the cloud range? — _robust (comparability)_
-- `fig_xd_prevalence_weight.png` — model-based prevalence — _robust (comparability)_
-- `fig_xd_rt_tradeoff.png` — is the planning/greedy time trade-off the same?
-- `fig_xd_summary.png` — scorecard
+- `fig_xd_predecision.png` — 
+- `fig_xd_prevalence.png` —  — _robust (comparability)_
+- `fig_xd_prevalence_weight.png` —  — _robust (comparability)_
+- `fig_xd_rt_tradeoff.png` — 
+- `fig_xd_summary.png` — 
 - `fig_xd_threat_alltrials.png` —  — _confounded (threat~height)_
 - `fig_xd_threat_conflict.png` —  — _confounded (threat~height)_
-- `fig_xd_threat_neural.png` — does threat change the neural planning signal? — _confounded (threat~height)_
+- `fig_xd_threat_neural.png` —  — _confounded (threat~height)_
 - `fig_xd_threat_weight_alltrials.png` —  — _confounded (threat~height)_
 - `fig_xd_threat_weight_conflict.png` —  — _confounded (threat~height)_
-- `fig_xd_transfer.png` — does a cloud-fitted model predict EMU choices? — _robust (comparability)_
+- `fig_xd_transfer.png` —  — _robust (comparability)_
 
 ## Neural MTL decoding
 - `aggregate_forest.png` — Cross-run forest of headline neural effects
+- `fig_boundary_robustness.png` — Figures
 - `fig_com_event.png` — Change-of-mind event-locked population signal (null) — _null (no CoM signal)_
 - `fig_com_presence.png` — Change-of-mind presence decoding + coverage control (null) — _null (no CoM signal)_
+- `yfz_1_figures_fig_condition_anova_regions.png` — 
+- `yfz_2_figures_fig_condition_anova_regions.png` — 
+- `yga_1_figures_fig_condition_anova_regions.png` — 
+- `yga_2_figures_fig_condition_anova_regions.png` — 
+- `fig_condition_anova_regions_aggregate.png` — Figures
+- `yfz_1_figures_fig_condition_anova_tuning.png` — 
+- `yfz_2_figures_fig_condition_anova_tuning.png` — 
+- `yga_1_figures_fig_condition_anova_tuning.png` — 
+- `yga_2_figures_fig_condition_anova_tuning.png` — 
+- `fig_condition_anova_tuning_aggregate.png` — Figures
+- `yfz_1_figures_fig_condition_duration_control.png` — 
+- `yfz_2_figures_fig_condition_duration_control.png` — 
+- `yga_1_figures_fig_condition_duration_control.png` — 
+- `yga_2_figures_fig_condition_duration_control.png` — 
+- `fig_condition_duration_control_aggregate.png` — Figures
+- `yfz_1_figures_fig_condition_geometry.png` — 
+- `yfz_2_figures_fig_condition_geometry.png` — 
+- `yga_1_figures_fig_condition_geometry.png` — 
+- `yga_2_figures_fig_condition_geometry.png` — 
+- `fig_condition_geometry_aggregate.png` — Figures
 - `fig_coverage_control.png` — Coverage/censoring control: raw vs corrected decoding — _HEADLINE CAVEAT: duration decodes = coverage artifact_
 - `fig_decoder_geometry.png` — Decoder-axis cosines among value/geometry/timing targets — _conflict_mag distinct; chosen_cost~step2~rt_exec_
+- `yfz_1_figures_fig_disambiguation_bin_cv.png` — 
+- `yfz_2_figures_fig_disambiguation_bin_cv.png` — 
+- `yga_1_figures_fig_disambiguation_bin_cv.png` — 
+- `yga_2_figures_fig_disambiguation_bin_cv.png` — 
+- `fig_disambiguation_bin_cv_aggregate.png` — Figures
+- `yfz_1_figures_fig_disambiguation_within_trial.png` — 
+- `yfz_2_figures_fig_disambiguation_within_trial.png` — 
+- `yga_1_figures_fig_disambiguation_within_trial.png` — 
+- `yga_2_figures_fig_disambiguation_within_trial.png` — 
+- `fig_disambiguation_within_trial_aggregate.png` — Figures
+- `yfz_1_figures_fig_duration_gain_control.png` — 
+- `yfz_2_figures_fig_duration_gain_control.png` — 
+- `yga_1_figures_fig_duration_gain_control.png` — 
+- `yga_2_figures_fig_duration_gain_control.png` — 
+- `fig_duration_gain_control_aggregate.png` — 
+- `yfz_1_figures_fig_duration_gain_profile.png` — 
+- `yfz_2_figures_fig_duration_gain_profile.png` — 
+- `yga_1_figures_fig_duration_gain_profile.png` — 
+- `yga_2_figures_fig_duration_gain_profile.png` — 
+- `fig_duration_gain_profile_aggregate.png` — 
+- `yfz_1_figures_fig_duration_gain_regions.png` — 
+- `yfz_2_figures_fig_duration_gain_regions.png` — 
+- `yga_1_figures_fig_duration_gain_regions.png` — 
+- `yga_2_figures_fig_duration_gain_regions.png` — 
+- `fig_duration_gain_regions_aggregate.png` — 
+- `fig_gain_anova_summary.png` — Figures
+- `fig_gain_phase_visualization.png` — Figures
+- `fig_gain_population_summary.png` — Figures
+- `fig_kinematic_feature_correlation.png` — Figures
+- `yfz_1_figures_fig_kinematic_regions.png` — 
+- `yfz_2_figures_fig_kinematic_regions.png` — 
+- `yga_1_figures_fig_kinematic_regions.png` — 
+- `yga_2_figures_fig_kinematic_regions.png` — 
+- `fig_kinematic_regions_aggregate.png` — Figures
+- `yfz_1_figures_fig_kinematic_tuning.png` — 
+- `yfz_2_figures_fig_kinematic_tuning.png` — 
+- `yga_1_figures_fig_kinematic_tuning.png` — 
+- `yga_2_figures_fig_kinematic_tuning.png` — 
+- `fig_kinematic_tuning_aggregate.png` — Figures
 - `fig_motion_robustness.png` — Planning-cost decoding: motion interruption & timing control — _survives interruptions, not timing control_
 - `fig_neural_axis_alignment.png` — Value vs place/successor axis alignment — _weak / negative (exploratory)_
 - `fig_neural_bursty.png` — bursty-unit sensitivity — _robust (control)_
@@ -93,9 +153,12 @@ thumbnail contact sheet (status + graphify tags).
 - `fig_neural_sr_rsa.png` — Successor-representation RSA (null) — _weak / negative (exploratory)_
 - `fig_neural_threat.png` — proximity to death — _confounded (threat~height)_
 - `fig_neural_window_profile.png` — where in time the signal lives — _null (pre) / consequence (post)_
+- `fig_phase_gain.png` — Figures
 - `fig_rebin100.png` — 100 ms-bin re-run: truncated vs spliced vs coverage-controlled — _100 ms replicates: planning->chance under splice_
 - `fig_splice.png` — Splice vs truncated segmentation: representation dependence — _HEADLINE: decodes vanish without zero-padding_
 - `fig_step_decomposition.png` — Step decomposition (step1/step2/chosen-cost) + rt_exec control — _chosen_cost -> timing (collapses under rt_exec)_
+- `fig_switch_explore_trace.png` — Exploratory follow-up: stop, onset and reversal
+- `fig_switch_explore_units.png` — Exploratory follow-up: stop, onset and reversal
 
 ## Pass-timing & exit targeting
 - `fig_choice_250ms_sweep.png` — Choice-anchored single 250 ms window sweep — _null (entry-anchored)_

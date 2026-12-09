@@ -1,7 +1,9 @@
 """Independent checks of schedule balance, physical paths, and policy labels."""
 import importlib.util
 from itertools import product
+import json
 from pathlib import Path
+import tempfile
 import unittest
 from collections import Counter
 
@@ -152,6 +154,64 @@ class InterleavedTests(unittest.TestCase):
         for n in (0, -12, 500):
             with self.assertRaises(ValueError):
                 task.generate(n)
+
+    def test_emu_sets(self):
+        config_dir = task.ROOT / 'app/configs'
+        paths = [config_dir / f'{name}.json' for name in task.EMU_SET_NAMES.values()]
+        all_layouts = set()
+        for path in paths:
+            with self.subTest(config=path.name):
+                blocks = json.loads(path.read_text())
+                self.assertEqual([b['phase'] for b in blocks], ['practice'] * 6 + ['test'] * 600)
+                tests = blocks[6:]
+                self.assertEqual([b['design']['trial_id'] for b in tests], list(range(600)))
+                for packet in range(50):
+                    quota = Counter()
+                    directions = Counter()
+                    for block in tests[packet * 12:(packet + 1) * 12]:
+                        design = block['design']
+                        levels = block['levels']
+                        layout = tuple(tuple(sorted(holes)) for holes in levels)
+                        self.assertNotIn(layout, all_layouts)
+                        all_layouts.add(layout)
+                        self.assertEqual(design['packet_index'], packet)
+                        self.assertEqual(block['params']['startCameraMode'], 0)
+                        self.assertNotIn(design['spawn_segment'], sum(levels, []))
+                        paths_count = sum(physically_valid(route, levels) for route in product(*levels))
+                        self.assertEqual(paths_count, design['n_paths'])
+                        shape = tuple(map(len, levels))
+                        category = paths_count
+                        if shape == (1, 2, 1):
+                            entry, goal = levels[0][0], levels[-1][0]
+                            left, right = levels[1]
+                            self.assertLess(left, entry)
+                            self.assertLess(entry, right)
+                            greedy_gap = abs(left - entry) - abs(right - entry)
+                            planning_gap = greedy_gap + abs(left - goal) - abs(right - goal)
+                            self.assertNotEqual(greedy_gap * planning_gap, 0)
+                            category = 'agree' if greedy_gap * planning_gap > 0 else 'conflict'
+                            self.assertEqual(category, design['condition'])
+                        quota[shape, category] += 1
+                        directions[shape, category, design['intended_entry_direction']] += 1
+                    self.assertEqual(quota, {
+                        ((1, 1, 1), 1): 4,
+                        ((1, 2, 1), 'agree'): 2, ((1, 2, 1), 'conflict'): 2,
+                        ((1, 2, 2, 1), 3): 2, ((1, 2, 2, 1), 4): 2,
+                    })
+                    for (shape, category), count in quota.items():
+                        for direction in ('left', 'right'):
+                            self.assertEqual(directions[shape, category, direction], count // 2)
+        self.assertEqual(len(all_layouts), 1800)
+
+        with tempfile.TemporaryDirectory() as temp_dir:
+            tmp = Path(temp_dir)
+            original = paths[0].read_bytes()
+            (tmp / paths[0].name).write_bytes(original)
+            for _ in range(2):
+                task.generate_emu_sets(tmp)
+                self.assertEqual((tmp / paths[0].name).read_bytes(), original)
+                for path in paths[1:]:
+                    self.assertEqual((tmp / path.name).read_bytes(), path.read_bytes())
 
 
 if __name__ == '__main__':

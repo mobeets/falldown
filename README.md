@@ -26,8 +26,9 @@ The default is now 600 interleaved single-trial mazes: 200 each of 1-1-1,
 saved path metadata, regeneration, and reaction-time analysis notes. The randomized
 1-2-2-1 layouts can have three or four physically reachable routes, balanced 50/50.
 
-- Default params can be found in `app/configs/default_params.json`, and overrided by appending `&params_name=example` to the url (this will load the config file `app/configs/example.json`)
-- Default block order can be found in `app/configs/default_experiment.json`, and overrided by appending `&experiment=experiment` to the url (this will load the experiment file `app/configs/experiment.json`)
+The browser defaults to `emu_research_params` and the original 600-block schedule
+(Set A). See the [configuration catalog](app/configs/README.md) for launch options,
+the three EMU schedules, and the earlier configurations.
 
 ## Controls
 

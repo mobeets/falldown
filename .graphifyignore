@@ -32,3 +32,5 @@ tmp/
 # The originals under analysis/ are the graphify source; ingesting the symlink
 # tree would double every figure.
 figures/
+# Archived docs (superseded; consolidated into docs/neural_movement_gain.md)
+docs/archive/

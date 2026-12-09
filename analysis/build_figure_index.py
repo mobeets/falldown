@@ -100,7 +100,8 @@ def scan_docs():
     '### fig_x.png - ...' sections), then the nearest heading above its first
     mention, then a manual caption.
     """
-    docs = sorted((REPO / "docs").rglob("*.md")) + sorted((REPO / "analysis").rglob("*.md"))
+    docs = [d for d in sorted((REPO / "docs").rglob("*.md"))
+            if "archive" not in d.parts] + sorted((REPO / "analysis").rglob("*.md"))
     named, fallback = {}, {}
     for f in docs:
         current = ""
@@ -352,11 +353,16 @@ def build_tree(rows):
         for r in rs:
             link_name = name
             if len(rs) > 1:
-                parent = Path(r["path"]).parent.name
-                link_name = f"{parent}_{name}"
+                parent = Path(r["path"]).parent
+                if parent.name == "figures":
+                    link_name = f"{parent.parent.name}_{parent.name}_{name}"
+                else:
+                    link_name = f"{parent.name}_{name}"
             r["link_name"] = link_name
             link = FIGROOT / theme / link_name
             target = os.path.relpath(REPO / r["path"], link.parent)
+            if link.is_symlink() or link.exists():
+                link.unlink()
             os.symlink(target, link)
 
     (FIGROOT / "90_problematic" / "stale_duplicates" / "README.md").write_text(STALE_README)

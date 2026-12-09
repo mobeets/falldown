@@ -24,6 +24,10 @@ logs/*
 
 # Generated / intermediate data files
 *.csv
+!/analysis/emu_behavior_outputs/reaction_time_comparisons.csv
+!/analysis/emu_behavior_outputs/planning_logistic_coefficients.csv
+!/analysis/emu_behavior_outputs/route_travel_timing_trials.csv
+!/analysis/emu_behavior_outputs/route_travel_timing_summary.csv
 *.pkl
 *.npz
 *.npy

@@ -975,6 +975,22 @@ what the quantity represents about the recorded population.
   because `rt` varies (mitigated by the phase strip and the choice-anchored
   overlay).
 
+## Part 11 — Movement gain (consolidated)
+
+Parts 11–15 of this document have been consolidated into two canonical files:
+
+- [`docs/neural_movement_gain.md`](neural_movement_gain.md) — results
+- [`docs/neural_methods.md`](neural_methods.md) — methods
+
+The archived analysis-specific docs are in `docs/archive/neural_2026-10/`.
+Their numbers are in `docs/neural_results_ledger.md`.
+
+Headline: the dominant reproducible signal is a **trial-level movement gain** —
+high on long, slow, horizontal trials and low on short, fast, falling trials.
+It explains the earlier “duration” and “condition” effects. After gain control,
+condition geometry and single-unit factorial tuning are at or near chance.
+Phase modulation is small but replicated (horizontal > falling, d = −0.31).
+
 ## Reproducing
 
 ```
