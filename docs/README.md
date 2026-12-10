@@ -21,6 +21,7 @@ Canonical entry point. Start here; use the archive only for historical detail.
 |---|---|
 | [`data_schema.md`](data_schema.md) | Behavioral JSON schema, fields, timestamp conventions, analysis patterns |
 | [`neural_multi_run_findings.md`](neural_multi_run_findings.md) | Detailed neural findings Parts 1–10 (replication, death/threat, regions, decoder geometry); Part 11 points to the canonical doc |
+| [`neural_lda_pipeline.md`](neural_lda_pipeline.md) | Spike inputs, firing-rate and PCA matrices, LDA fitting, validation, and provenance audit |
 | [`neural_decoding_confounds.md`](neural_decoding_confounds.md) | Detailed LDA confound analysis and validation |
 | [`neural_switch_tuning.md`](neural_switch_tuning.md) | Switch-direction ANOVA: null result, reversals vs continuation onsets |
 | [`../tools/pdf/README.md`](../tools/pdf/README.md) | Paper queue: file naming convention and PDF→Markdown pipeline |
