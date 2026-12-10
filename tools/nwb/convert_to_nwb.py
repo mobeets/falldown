@@ -13,6 +13,7 @@ import json
 import os
 import sys
 import argparse
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
@@ -58,19 +59,30 @@ def convert_to_ts(ts_array_ms, session_start_ms):
 
 
 def extract_filename_timestamp(filepath):
-    """Attempt to extract an ISO timestamp from the filename."""
-    stem = Path(filepath).stem
-    parts = stem.split("-")
-    for part in parts:
-        if "T" in part and len(part) >= 20:
-            try:
-                ts_str = part.replace("Z", "")
-                if len(ts_str) == 23:
-                    ts_str += "000"
-                return datetime.strptime(ts_str, "%Y-%m-%dT%H-%M-%S-%f")
-            except ValueError:
-                continue
+    """Read the start timestamp written in older task filenames."""
+    match = re.search(r"\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z", Path(filepath).stem)
+    if match:
+        try:
+            return datetime.strptime(match.group(), "%Y-%m-%dT%H-%M-%S-%fZ").replace(
+                tzinfo=timezone.utc,
+            )
+        except ValueError:
+            pass
     return None
+
+
+def session_start_datetime(data, path):
+    started = data.get("session_started_at")
+    if isinstance(started, str):
+        try:
+            timestamp = datetime.fromisoformat(started)
+            if timestamp.tzinfo is not None:
+                return timestamp
+        except ValueError:
+            pass
+    return extract_filename_timestamp(path) or datetime.fromtimestamp(
+        path.stat().st_mtime, tz=timezone.utc,
+    )
 
 
 def convert_json_to_nwb(json_path, output_dir=None):
@@ -101,13 +113,16 @@ def convert_json_to_nwb(json_path, output_dir=None):
     if session_start_ms is None:
         session_start_ms = 0
 
-    # Try to get the real-world session time from the filename
-    file_ts = extract_filename_timestamp(json_path)
-    if file_ts:
-        session_start_time = file_ts.replace(tzinfo=timezone.utc)
-    else:
-        mtime = json_path.stat().st_mtime
-        session_start_time = datetime.fromtimestamp(mtime, tz=timezone.utc)
+    session_start_time = session_start_datetime(data, json_path)
+    safe_stem = re.fullmatch(r"(?:([A-Z]{3})-)?session-([0-9a-f]{32})", json_path.stem)
+    recorded_stem = safe_stem if data.get("recording_id") == json_path.stem else None
+    code = recorded_stem.group(1) if recorded_stem else None
+    if not code:
+        code = next((value.upper() for value in (data.get("participant_code"), subject_id)
+                     if isinstance(value, str) and re.fullmatch(r"[A-Za-z]{3}", value)), None)
+    prefix = f"{code}-" if code else ""
+    token = recorded_stem.group(2) if recorded_stem else uuid4().hex
+    recording_id = f"{prefix}session-{token}"
 
     # Build experiment description with params info included
     cfg_summary = f"Params path: {params_path}. Experiment path: {experiment_path}."
@@ -121,6 +136,9 @@ def convert_json_to_nwb(json_path, output_dir=None):
 
     # Build extra metadata for notes field
     meta_for_notes = {"params": params}
+    for key in ("participant_code", "session_started_at", "session_completed_at"):
+        if key in data:
+            meta_for_notes[key] = data[key]
     if game_info:
         meta_for_notes["game_info"] = game_info
     block_configs = data.get("block_configs", {})
@@ -137,7 +155,7 @@ def convert_json_to_nwb(json_path, output_dir=None):
     # --- Build NWBFile ---
     nwbfile = NWBFile(
         session_description=f"Falldown behavioral experiment - {len(data['blocks'])} blocks",
-        identifier=f"{subject_id}_{uuid4().hex[:8]}",
+        identifier=recording_id,
         session_start_time=session_start_time,
         experimenter="Jay Hennig",
         lab="Hennig Lab",
@@ -419,7 +437,7 @@ def convert_json_to_nwb(json_path, output_dir=None):
         out_dir = json_path.parent / "nwb"
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    out_path = out_dir / f"{json_path.stem}.nwb"
+    out_path = out_dir / f"{recording_id}.nwb"
 
     with NWBHDF5IO(str(out_path), "w") as io:
         io.write(nwbfile)

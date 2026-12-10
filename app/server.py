@@ -3,6 +3,10 @@
 import os
 import json
 import argparse
+import hashlib
+import re
+import secrets
+from pathlib import Path
 import uvicorn
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
@@ -19,18 +23,20 @@ parser.add_argument("--port", type=int, default=8000, help="Server port")
 parser.add_argument("--no_reload", action="store_true", help="Disable auto-reload")
 args, unknown = parser.parse_known_args() # ignore uvicorn args
 
-def ensure_unique_path(path):
-    base, ext = os.path.splitext(path)
-    n = 1
-    unique = path
-    while os.path.exists(unique):
-        unique = f"{base}-{n}{ext}"
-        n += 1
-    return unique
+SESSION_KEY = re.compile(r"[0-9a-f]{32}")
+PARTICIPANT_CODE = re.compile(r"[A-Za-z]{3}")
+
+
+def recording_id(session_key, participant_code=None):
+    """Derive a stable opaque recording name without embedding client text."""
+    digest = hashlib.sha256(bytes.fromhex(session_key)).hexdigest()[:32]
+    prefix = f"{participant_code}-" if participant_code else ""
+    return f"{prefix}session-{digest}"
+
 
 # Directory for logs
-LOG_DIR = args.logdir
-os.makedirs(LOG_DIR, exist_ok=True)
+LOG_DIR = Path(args.logdir)
+LOG_DIR.mkdir(parents=True, exist_ok=True)
 
 # ---------------------
 # FastAPI app
@@ -70,8 +76,8 @@ async def websocket_endpoint(websocket: WebSocket):
     client_id = datetime.now().isoformat()
     print(f"[{client_id}] Client connected")
 
-    # No filename yet — wait for the client to send it
-    log_file = None
+    session_id = None
+    participant_code = None
 
     try:
         while True:
@@ -79,46 +85,52 @@ async def websocket_endpoint(websocket: WebSocket):
             try:
                 obj = json.loads(data)
             except json.JSONDecodeError:
-                print("Invalid JSON:", data)
+                print("Invalid event JSON")
+                continue
+            if not isinstance(obj, dict):
                 continue
 
-            # 1) Client chooses filename
-            if obj.get("type") == "set_filename":
-                requested = obj.get("filename", None)
-                if not requested:
-                    print("Received set_filename without filename")
+            event_type = obj.get("type")
+            if event_type in ("set_session", "set_filename"):
+                if session_id is None:
+                    if event_type == "set_filename":
+                        # Old clients send a filename. Allocate our own opaque ID.
+                        session_id = f"session-{secrets.token_hex(16)}"
+                    else:
+                        key = obj.get("session_key")
+                        if not isinstance(key, str) or not SESSION_KEY.fullmatch(key):
+                            continue
+                        code = obj.get("participant_code")
+                        if isinstance(code, str) and PARTICIPANT_CODE.fullmatch(code):
+                            participant_code = code.upper()
+                        session_id = recording_id(key, participant_code)
+                    print(f"[{client_id}] Logging recording {session_id}")
+                continue
+
+            if session_id is None:
+                print("Received data before recording registration; ignoring")
+                continue
+
+            if event_type == "save_json":
+                contents = obj.get("contents")
+                if not isinstance(contents, str):
                     continue
-
-                # Ensure it ends with .jsonl
-                if not requested.endswith(".jsonl"):
-                    requested += ".jsonl"
-
-                raw_path = os.path.join(LOG_DIR, requested)
-                log_file = ensure_unique_path(raw_path)
-                print(f"[{client_id}] Logging to {log_file}")
-                continue
-
-            # 2) Ignore data until a filename has been chosen
-            if log_file is None:
-                print("Received data before filename was set; ignoring")
-                continue
-
-            # 3) Save a complete JSON object to .json file
-            if obj.get("type") == "save_json":
-                contents = obj.get("contents", None)
-                if contents is None:
-                    print("Received save_json without contents")
+                try:
+                    snapshot = json.loads(contents)
+                except json.JSONDecodeError:
+                    print("Invalid snapshot JSON")
                     continue
-
-                # Replace .jsonl extension with .json
-                json_file = log_file.replace(".jsonl", ".json")
-                with open(json_file, "w") as f:
-                    f.write(contents)
+                if not isinstance(snapshot, dict):
+                    continue
+                snapshot["recording_id"] = session_id
+                if participant_code is not None:
+                    snapshot["participant_code"] = participant_code
+                json_file = LOG_DIR / f"{session_id}.json"
+                json_file.write_text(json.dumps(snapshot, ensure_ascii=False), encoding="utf-8")
                 print(f"[{client_id}] Saved JSON to {json_file}")
                 continue
 
-            # 4) Append log entry
-            with open(log_file, "a") as f:
+            with (LOG_DIR / f"{session_id}.jsonl").open("a", encoding="utf-8") as f:
                 f.write(json.dumps(obj) + "\n")
 
     except WebSocketDisconnect:

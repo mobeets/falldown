@@ -10,7 +10,7 @@ This document describes every JSON data file in the falldown project. It is writ
 
 | Location | Description |
 |---|---|
-| `logs/*.json` | Raw per-session snapshots. One file = one serialized experiment state saved at a block boundary. Contains duplicated prior blocks (see Multi-Snapshot note below). |
+| `logs/ABC-session-<opaque-id>.json` | Latest serialized experiment state for a task page. The optional `ABC-` prefix is the three-letter participant code. The paired `.jsonl` file holds the event stream. |
 | `data/cloud_study/*.json` | Merged, deduplicated per-participant files from batch 1 (June 2026). |
 | `data/cloud_study/v2/*.json` | Merged/deduplicated files from batch 2 (July 2026). |
 | `data/emu/*.json` | Pilot/local-testing data (smaller session files). |
@@ -48,6 +48,10 @@ Each behavioral JSON file is the serialized `Experiment` JavaScript object (`Exp
 ```
 {
   "subject_id":        string,
+  "participant_code":  string (optional),
+  "recording_id":      string,
+  "session_started_at":   string,
+  "session_completed_at": string | null,
   "params_path":       string,
   "params":            object (see Game Parameters below),
   "experiment_path":   string,
@@ -62,6 +66,10 @@ Each behavioral JSON file is the serialized `Experiment` JavaScript object (`Exp
 | Field | Type | Description |
 |---|---|---|
 | `subject_id` | string | Participant identifier. For cloud studies: `{participantId}-{assignmentId}-{projectId}`. For local: `"YFX"`, `"RAH"`, etc. `"unknown"` for early test runs. |
+| `participant_code` | string (optional) | Uppercase three-letter code supplied as `participantCode` or as a three-letter `participantId`. |
+| `recording_id` | string | Server-assigned filename stem with the optional participant code and an opaque recording token. |
+| `session_started_at` | string | ISO 8601 UTC timestamp recorded when the task initializes. |
+| `session_completed_at` | string or null | ISO 8601 UTC timestamp recorded when the task completes. Earlier snapshots have a null value. |
 | `params_path` | string | Path to the params config, e.g. `"configs/cloudresearch_params.json"` |
 | `params` | object | Game physics and display parameters (see below) |
 | `experiment_path` | string | Path to the block/level config, e.g. `"configs/short_trials_experiment-7-10.json"` |
@@ -334,14 +342,14 @@ Each config is an array where `config[i]["levels"]` is the pre-generated sequenc
 
 ## Timestamp Conventions
 
-**All timestamps in behavioral JSON files are `performance.now()` values in milliseconds.**
+Frame, input, and trial event times in behavioral snapshots use `performance.now()` in milliseconds. Session metadata uses wall-clock UTC.
 
 `performance.now()` is a browser monotonic clock that counts milliseconds since the page loaded. Key implications:
 
 1. **Timestamps are relative to page load**, not to wall-clock time.
 2. **Within a single JSON file**, all timestamps share the same origin (`performance.now()` from one page load). You can safely subtract them to get elapsed times in milliseconds.
 3. **Across different JSON files** (different page loads), timestamps have different origins. You cannot directly compare absolute timestamp values between files.
-4. **The true session start** for analysis purposes is `min(all timestamps in the file)` — the first recorded event. This is NOT the same as the filename's ISO timestamp (which comes from the server, not the browser).
+4. **Elapsed-time zero** for analysis is the first recorded event. Use `session_started_at` and `session_completed_at` for wall-clock dates. New filenames contain an opaque token and, when supplied, a three-letter participant code. Older recordings may lack these metadata fields.
 5. **Reaction time** between trial `i` and trial `i-1` is computed as:
    ```
    RT[i] = trial[i].events[0].time - trial[i-1].events[0].time   (ms)
@@ -364,7 +372,7 @@ The `merge_participant_files()` function in `analysis/checking_data_validity.py`
 
 ### When a participant reconnects (WebSocket drops and re-establishes)
 
-A new `.json` file is created with the current state. The complete session may be split across multiple JSON files (e.g., the `EA4EE5B9...` participant has 8 separate files). Each represents a partial snapshot from a different reconnect. They must be merged to reconstruct the full session.
+The same task page keeps its recording ID across reconnects. Later snapshots replace the snapshot for that recording and events append to its paired log. Reloading the task page starts a new recording. Older clients may have separate files for different connections.
 
 ---
 

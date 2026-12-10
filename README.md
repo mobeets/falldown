@@ -14,9 +14,14 @@ To start the server, run the following in a terminal:
 
 `uv run python app/server.py`
 
-To start the task, open a Chrome browser and navigate to `http://0.0.0.0:8000?participantId=SUBJECT_ID`.
+To start the task, open a Chrome browser and navigate to `http://0.0.0.0:8000?participantId=ABC`.
+Use `participantCode=ABC` when the task URL needs a longer `participantId`.
 
-This will save all trial data, mouse clicks, and key presses locally to files named `logs/SUBJECT_ID-....jsonl` and `logs/SUBJECT_ID-....json`.
+The task saves event logs and snapshots as `logs/ABC-session-<opaque-id>.jsonl`
+and `logs/ABC-session-<opaque-id>.json`. The prefix is optional and accepts
+exactly three ASCII letters. Reconnecting within the same page uses the same
+file pair. The snapshot stores the full participant identifier and the task’s
+start and completion times as metadata.
 
 ## Experiment details
 

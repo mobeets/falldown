@@ -8,28 +8,17 @@ class WSLogger {
     this.buffer = [];       // immediate events when WS down
     this.batchQueue = [];   // batched events
     this.batchInterval = batchInterval;
-    this.log_filename;
+    const randomBytes = new Uint8Array(16);
+    window.crypto.getRandomValues(randomBytes);
+    this.sessionKey = Array.from(randomBytes, byte => byte.toString(16).padStart(2, "0")).join("");
+    const params = new URLSearchParams(window.location.search);
+    const code = [params.get("participantCode"), params.get("participantId")]
+      .find(value => value?.length === 3 && /^[a-z]{3}$/i.test(value));
+    this.participantCode = code?.toUpperCase();
+    this.pendingSnapshot = null;
 
     this.connect();
     this._startBatching();
-  }
-
-  _generateFilename() {
-    const params = new URLSearchParams(window.location.search);
-    let participantId = params.get("participantId") || "unknown";
-    let assignmentId = params.get("assignmentId") || "unknown";
-    let projectId = params.get("projectId") || "unknown";
-    let subjectId = participantId;
-    if (assignmentId !== 'unknown') {
-      subjectId += '-' + assignmentId;
-    }
-    if (projectId !== 'unknown') {
-      subjectId += '-' + projectId;
-    }
-
-    const timestamp = new Date().toISOString().replace(/[:.]/g, "-");
-    const rand = Math.random().toString(36).slice(2, 6);
-    return `${subjectId}-${timestamp}-${rand}.jsonl`;
   }
 
   connect() {
@@ -44,15 +33,13 @@ class WSLogger {
     this.socket.onopen = () => {
       console.log("WebSocket connected");
 
-      // Tell server what file to write to
-      this.log_filename = this._generateFilename();
       this.socket.send(JSON.stringify({
-        type: "set_filename",
-        filename: this.log_filename
+        type: "set_session",
+        session_key: this.sessionKey,
+        participant_code: this.participantCode
       }));
-      console.log("Sent filename:", this.log_filename);
 
-      this.flushBuffer();
+      this.flushAll();
     };
 
     this.socket.onclose = () => {
@@ -148,22 +135,25 @@ class WSLogger {
         // keep batchQueue so events are not lost
       }
     }
+    this._flushSnapshot();
   }
 
   saveJson(finalObject) {
-    if (!this.socket || this.socket.readyState !== WebSocket.OPEN) {
-      console.warn("Cannot save JSON - WebSocket not connected");
-      return;
-    }
+    this.pendingSnapshot = JSON.stringify({
+      type: "save_json",
+      contents: JSON.stringify(finalObject)
+    });
+    this._flushSnapshot();
+  }
+
+  _flushSnapshot() {
+    if (!this.pendingSnapshot || !this.socket || this.socket.readyState !== WebSocket.OPEN) return;
 
     try {
-      this.socket.send(JSON.stringify({
-        type: "save_json",
-        contents: JSON.stringify(finalObject)
-      }));
-      console.log("Saved JSON file");
+      this.socket.send(this.pendingSnapshot);
+      this.pendingSnapshot = null;
     } catch (err) {
-      console.error("Failed to save JSON", err);
+      console.warn("Failed to send JSON snapshot, keeping it for reconnect", err);
     }
   }
 

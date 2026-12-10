@@ -404,11 +404,35 @@ from collections import defaultdict
 
 
 # %%
+def participant_recordings(folder_path, participant_id=None, file_glob=None):
+    """Load opaque task recordings by metadata while accepting legacy filenames."""
+    pattern = file_glob or os.path.join(folder_path, "*.json")
+    for path in glob.glob(pattern):
+        basename = os.path.basename(path)
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, ValueError) as exc:
+            print(f"Error reading {path}: {exc}")
+            continue
+        if not isinstance(data, dict) or "blocks" not in data:
+            continue
+        subject = data.get("subject_id")
+        recording = data.get("recording_id")
+        if not isinstance(recording, str) or not recording:
+            recording = None
+        if file_glob is None and participant_id is not None:
+            metadata_matches = isinstance(subject, str) and subject.startswith(participant_id)
+            legacy_matches = recording is None and basename.startswith(participant_id)
+            if not metadata_matches and not legacy_matches:
+                continue
+        yield recording or basename[:30], path, data
+
+
 def merge_participant_files(folder_path, participant_id=None, file_glob=None):
     """
-    If participant_id is given, matches files with that prefix (old behavior).
-    If file_glob is given (e.g. '../data/cloud_study/v2/*'), uses glob directly.
-    Otherwise treats folder_path as a directory and groups files by first 30 chars.
+    Filter by participant metadata or a legacy filename prefix.
+    Group new files by recording ID and legacy files by their original filename prefix.
 
     Prints merge statistics including:
       - total_repeats: number of times a (block, trial) pair was encountered
@@ -420,25 +444,14 @@ def merge_participant_files(folder_path, participant_id=None, file_glob=None):
         the participant was actively playing between saves, or data from
         a different session (WebSocket reconnect) with genuinely new timestamps
 
-    Returns {participant_prefix: merged_data} dict.
+    Returns {recording_or_legacy_group: merged_data} dict.
     """
-    # Resolve file list
-    if file_glob is not None:
-        file_list = glob.glob(file_glob)
-    elif participant_id is not None:
-        file_list = glob.glob(os.path.join(folder_path, f"{participant_id}*.json"))
-    else:
-        file_list = glob.glob(os.path.join(folder_path, "*.json"))
-
-    if not file_list:
+    groups = defaultdict(list)
+    for group, path, _ in participant_recordings(folder_path, participant_id, file_glob):
+        groups[group].append(path)
+    if not groups:
         print("No files found")
         return {}
-
-    # Group by first 30 characters of basename
-    groups = defaultdict(list)
-    for fp in file_list:
-        prefix = os.path.basename(fp)[:30]
-        groups[prefix].append(fp)
 
     def get_trial_timestamp(trial):
         if 'timePassedThru' in trial:
@@ -456,24 +469,20 @@ def merge_participant_files(folder_path, participant_id=None, file_glob=None):
         return a[0] == b[0] and abs(a[1] - b[1]) < 1e-6
 
     all_merged = {}
-    for prefix, fp_list in groups.items():
+    for prefix, paths in groups.items():
         merged_blocks = {}
+        metadata = {}
         total_processed = 0
         total_repeats = 0
         cloned_repeats = 0
         updated_repeats = 0
 
-        for file_path in fp_list:
-            try:
-                with open(file_path, 'r') as f:
-                    data = json.load(f)
-            except Exception as e:
-                print(f"Error reading {file_path}: {e}")
-                continue
-
-            if 'blocks' not in data:
-                continue
-
+        for path in paths:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+            metadata.update({key: data[key] for key in
+                             ("subject_id", "participant_code", "recording_id", "session_started_at", "session_completed_at")
+                             if key in data})
             for block in data['blocks']:
                 b_idx = block.get('block_index')
                 if b_idx is None:
@@ -503,7 +512,7 @@ def merge_participant_files(folder_path, participant_id=None, file_glob=None):
                         merged_blocks[b_idx]['trials'][t_idx] = trial
 
         # Convert to sorted list form
-        final_data = {'blocks': []}
+        final_data = {**metadata, "blocks": []}
         for b_idx in sorted(merged_blocks.keys()):
             block_dict = {'block_index': b_idx}
             block_dict.update(merged_blocks[b_idx]['meta'])
@@ -516,7 +525,7 @@ def merge_participant_files(folder_path, participant_id=None, file_glob=None):
         unique_trials = sum(len(merged_blocks[b]['trials']) for b in merged_blocks)
         unique_blocks = len(merged_blocks)
 
-        print(f"Participant {prefix}: {len(fp_list)} files -> {total_repeats} repeated trials, "
+        print(f"Recording {prefix}: {len(paths)} files -> {total_repeats} repeated trials, "
               f"{unique_trials} unique trials, {unique_blocks} unique blocks")
         if total_repeats > 0:
             print(f"  Of repeats: {cloned_repeats} cloned (same timestamp), "
@@ -532,14 +541,19 @@ def save_merged_participants(merged_dict, output_dir='../data/cloud_study'):
     """
     Save each participant's cleaned merged data as a JSON file in output_dir.
 
-    The filename is {prefix}_cleaned.json so it doesn't collide with raw files.
+    Filenames use an optional three-letter code and a randomly generated ID.
     """
     os.makedirs(output_dir, exist_ok=True)
     saved = []
-    for prefix, data in merged_dict.items():
-        out_path = os.path.join(output_dir, f'{prefix}_cleaned.json')
-        with open(out_path, 'w') as f:
-            json.dump(data, f)
+    import re
+    from uuid import uuid4
+    for group, data in merged_dict.items():
+        code = next((value.upper() for value in (data.get("participant_code"), data.get("subject_id"))
+                     if isinstance(value, str) and re.fullmatch(r"[A-Za-z]{3}", value)), None)
+        prefix = f"{code}-" if code else ""
+        out_path = os.path.join(output_dir, f"{prefix}merged-{uuid4().hex}_cleaned.json")
+        with open(out_path, "x", encoding="utf-8") as f:
+            json.dump({"source_group": group, **data}, f)
         saved.append(out_path)
         print(f'Saved {out_path}')
     print(f'Done — {len(saved)} participant file(s) written to {output_dir}/')
@@ -573,21 +587,12 @@ def report_repeated_trials(folder_path, participant_id=None, file_glob=None):
 
     Does NOT merge — only inspects raw files.
     """
-    if file_glob is not None:
-        file_list = glob.glob(file_glob)
-    elif participant_id is not None:
-        file_list = glob.glob(os.path.join(folder_path, f"{participant_id}*.json"))
-    else:
-        file_list = glob.glob(os.path.join(folder_path, "*.json"))
-
-    if not file_list:
+    groups = defaultdict(list)
+    for group, path, _ in participant_recordings(folder_path, participant_id, file_glob):
+        groups[group].append(path)
+    if not groups:
         print("No files found")
         return
-
-    groups = defaultdict(list)
-    for fp in file_list:
-        prefix = os.path.basename(fp)[:30]
-        groups[prefix].append(fp)
 
     for prefix, fp_list in groups.items():
         print(f"\n{'='*72}")
@@ -595,8 +600,9 @@ def report_repeated_trials(folder_path, participant_id=None, file_glob=None):
         print(f"{'='*72}")
 
         file_times = []
-        for fi, fp in enumerate(fp_list):
-            data = json.load(open(fp))
+        for fi, path in enumerate(fp_list):
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
             timestamps = []
             for block in data.get('blocks', []):
                 for trial in block.get('trials', []):
@@ -611,7 +617,7 @@ def report_repeated_trials(folder_path, participant_id=None, file_glob=None):
         print(f"  {'File':>3}  {'Start (ms)':>14}  {'End (ms)':>14}  {'Duration (s)':>14}  {'Filename':<30}")
         print(f"  {'-'*3}  {'-'*14}  {'-'*14}  {'-'*14}  {'-'*30}")
         for fi, start, end in file_times:
-            fname = os.path.basename(fp_list[fi])[:30]
+            fname = os.path.basename(fp_list[fi])
             if start is not None:
                 dur = (end - start) / 1000
                 print(f"  {fi:>3}  {start:>14.2f}  {end:>14.2f}  {dur:>14.2f}  {fname}")
@@ -923,16 +929,14 @@ def plot_deaths_per_block(data, fig=None):
 # %%
 def plot_y_position_for_participant(participant_prefix, data_dir='../data/cloud_study'):
     """
-    Loads a participant by file prefix and plots y-position over time.
-    The prefix can be a short label (e.g. 'EA4EE5B9') or a full file path.
+    Loads a participant by metadata or a legacy filename prefix.
     """
-    import glob
-    matches = glob.glob(os.path.join(data_dir, f'{participant_prefix}*.json'))
-    if not matches:
-        print(f"No files found matching prefix '{participant_prefix}' in {data_dir}/")
+    recordings = participant_recordings(data_dir, participant_prefix)
+    match = next(recordings, None)
+    if match is None:
+        print(f"No files found matching '{participant_prefix}' in {data_dir}/")
         return
-    fnm = matches[0]
-    data = load(fnm)
+    _, _, data = match
     plot_y_position_over_time(data, participant_label=participant_prefix)
 
 

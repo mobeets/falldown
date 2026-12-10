@@ -168,7 +168,7 @@ nwb.invalid_times.to_dataframe()
 
 ### Source timestamps
 
-All raw timestamps in the JSON data come from the browser's `performance.now()` — a monotonic clock reporting milliseconds since page load. These are **not** wall-clock times.
+Raw frame and trial times use the browser's `performance.now()` clock. Session metadata stores wall-clock UTC timestamps.
 
 ### Conversion to NWB
 
@@ -181,7 +181,7 @@ The conversion script:
    t_nwb = (t_performance_now_ms - session_start_ms) / 1000.0
    ```
 
-3. Sets `nwb.session_start_time` to a real-world `datetime` extracted from the filename's ISO timestamp, or (if unavailable) the file's modification time. This datetime is **only metadata** — it is not linked to the relative timestamps inside the file.
+3. Reads `nwb.session_start_time` from `session_started_at`. For older files, it uses a recognized timestamp in the source filename or the file's modification time. The original start and completion metadata, when present, are copied into `nwb.notes`.
 
 ### What this means for analysis
 
@@ -249,7 +249,7 @@ These are not stored directly but can be calculated from what is stored.
 
 ## File Naming and Organization
 
-- **Input**: One JSON file → one NWB file. The NWB filename matches the JSON stem: `session.json` → `session.nwb`.
+- Each JSON snapshot converts to `ABC-session-<opaque-id>.nwb` when a three-letter participant code is available and to `session-<opaque-id>.nwb` otherwise. The converter reuses a task recording's opaque token and generates a new one for older input filenames.
 - **Default output**: A subdirectory `nwb/` next to the input files, e.g. converting `logs/` produces `logs/nwb/*.nwb`.
 - **Size**: An NWB file is roughly 10-20% larger than the source JSON due to HDF5 overhead and binary float storage. A typical 200K-trial session produces a 4-8 MB NWB file.
 

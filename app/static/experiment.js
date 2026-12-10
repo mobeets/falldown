@@ -73,6 +73,8 @@ function loadConfig() {
 class Experiment {
   constructor({subject_id, params_path, experiment_path, params, block_configs}) {
     this.subject_id = subject_id;
+    this.session_started_at = new Date().toISOString();
+    this.session_completed_at = null;
     this.params_path = params_path;
     this.params = params;
     this.experiment_path = experiment_path;
@@ -89,6 +91,7 @@ class Experiment {
 				this.blocks[this.blocks.length-1].log(false);
 			}
 			if (this.no_more_blocks()) {
+        this.session_completed_at ??= new Date().toISOString();
 				this.log(false);
         // log experiment
         wsLogger.saveJson(this);
